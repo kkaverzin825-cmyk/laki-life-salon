@@ -337,7 +337,7 @@
     .hero .rating { margin-top: clamp(8px, 1.05vw, 18px); }
     .hero-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: clamp(20px, 2.1vw, 34px); }
     
-    /* Три печатные иллюстрации и место под фотографии */
+    /* Фотографии. Гравюра служит резервом при недоступном файле. */
     .plate {
       --paper: #F1ECE6;
       --botany: #99694F;
@@ -353,22 +353,33 @@
     }
     .plate.portrait { aspect-ratio: 600 / 720; }
     .landscape { aspect-ratio: 800 / 600; }
-    .plate[data-photo="interior"] { --paper: #F0E7DF; --leaf: #E5D6C9; --petal: #F8F2ED; }
-    .plate[data-photo="work"] { --paper: #F1ECE6; --leaf: #E6DCCE; }
+    .plate[data-photo="work1"] { --paper: #F0E7DF; --leaf: #E5D6C9; --petal: #F8F2ED; }
+    .plate[data-photo="work2"] { --paper: #F1ECE6; --leaf: #E6DCCE; }
     .plate::after {
       content: "";
       position: absolute; inset: 3.4cqw;
       border: 1px solid rgb(168 118 90 / 42%);
       pointer-events: none;
     }
-    .plate.photo-loaded::after { display: none; }
+    .plate:not(.photo-fallback)::after {
+      inset: 0;
+      border-color: var(--accent);
+    }
+    .plate:not(.photo-fallback) > :is(svg, .monogram) { visibility: hidden; }
     .plate > svg, .plate img {
       width: 100%; height: 100%;
       position: absolute; inset: 0;
       object-fit: cover;
     }
     .botanical { color: var(--botany, var(--accent)); }
-    .monogram, figcaption span { background-color: var(--paper); }
+    .plate img {
+      padding: clamp(5px, 1.4cqw, 8px);
+      background-color: var(--bg);
+    }
+    .plate[data-photo="hero"] img { object-position: left center; }
+    .plate[data-photo="work1"] img { object-position: 50% 39%; }
+    .plate[data-photo="work2"] img { object-position: 50% 43%; }
+    .monogram { background-color: var(--paper); }
     .monogram {
       position: absolute; left: 8.45%; top: 7%;
       display: inline-flex; flex-direction: column; align-items: center;
@@ -383,19 +394,9 @@
       font-size: max(.5625rem, 2.08cqw); font-weight: 600;
       letter-spacing: .16em; line-height: 1.35;
     }
-    figcaption {
-      position: absolute; bottom: 6.9cqw;
-      inset-inline: 7.7%;
-      display: flex; justify-content: space-between; align-items: baseline; gap: 4px;
-      font-size: clamp(.8125rem, 3.08cqw, 1rem);
-      letter-spacing: .01em;
-      color: var(--muted);
-    }
-    figcaption span:last-child { white-space: nowrap; font-size: .94em; font-variant-numeric: tabular-nums; }
     .landscape .monogram { top: 11%; left: 7%; gap: .95cqw; }
     .landscape .initials { font-size: 12.5cqw; }
     .landscape .signature { font-size: max(.5rem, 1.89cqw); letter-spacing: .13em; }
-    .landscape figcaption { bottom: 6.4cqw; }
     @container (max-width: 380px) {
       .plate .monogram { left: 7%; }
       .portrait .monogram { top: 6.25%; }
@@ -582,15 +583,28 @@
     .gallery-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(18px, 2.5vw, 36px); }
     .reviews { border-top: 1px solid var(--line); }
     .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; }
-    .quotes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    blockquote {
-      font: 500 clamp(1.5rem, 2.02vw, 1.875rem)/1.2 var(--serif);
-      color: var(--muted);
-      padding: 8px clamp(22px, 3.2vw, 50px);
+    .quotes {
+      --review-gap: clamp(34px, 4.8vw, 72px);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--review-gap);
     }
-    blockquote:first-child { padding-left: 0; }
-    blockquote:last-child { padding-right: 0; }
-    blockquote + blockquote { border-left: 1px solid var(--line); }
+    .review { position: relative; }
+    .review + .review::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 calc(var(--review-gap) / -2);
+      border-left: 1px solid var(--line);
+    }
+    .review figcaption { container-type: inline-size; display: flex; flex-direction: column; gap: 9px; margin-bottom: 16px; }
+    .review-meta { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: .55em; }
+    .review-meta time { color: var(--muted); font-size: .9375rem; white-space: nowrap; }
+    .review-meta time::before { content: "·"; margin-right: .55em; }
+    .review-stars { display: block; color: var(--accent-text); fill: currentColor; }
+    .review blockquote {
+      font: 500 clamp(1.3125rem, 1.56vw, 1.5rem)/1.32 var(--serif);
+      color: var(--muted);
+      text-wrap: pretty;
+    }
     .contacts { background-color: var(--sand); }
     .contact-layout, .footer-layout {
       display: grid;
@@ -668,6 +682,15 @@
       .contact-layout, .footer-layout { grid-template-columns: .85fr 1.08fr 1fr; gap: 3%; }
     }
     @media (max-width: 979px) {
+      .quotes { grid-template-columns: minmax(0, 1fr); gap: 0; }
+      .review {
+        display: grid; align-items: start;
+        grid-template-columns: minmax(180px, 29%) minmax(0, 1fr);
+        gap: 28px;
+      }
+      .review + .review { border-top: 1px solid var(--line); padding-top: 28px; margin-top: 28px; }
+      .review + .review::before { content: none; }
+      .review figcaption { margin: 0; }
       :root { --gutter: clamp(32px, 5vw, 48px); }
       .masthead-in { gap: 24px; min-height: 78px; }
       .nav-toggle { display: inline-grid; justify-items: end; order: 3; }
@@ -702,6 +725,10 @@
       .contact-layout h2, .footer-layout .brand { grid-column: 1 / -1; }
       .footer-layout { align-items: start; gap: 20px; }
       .footer-layout .caution { margin-top: 10px; }
+    }
+    @container (max-width: 17rem) {
+      .review-meta { flex-direction: column; }
+      .review-meta time::before { content: none; }
     }
     @media (max-width: 800px) {
       .field-pair { grid-template-columns: 1fr; }
@@ -751,11 +778,9 @@
       .message-actions .btn, .message-actions .text-link { font-size: 1rem; }
       .gallery-pair { grid-template-columns: minmax(0, 1fr); margin-top: 26px; }
       .section-head { flex-direction: column; align-items: flex-start; gap: 12px; }
-      .quotes { grid-template-columns: 1fr; margin-top: 26px; }
-      blockquote { padding: 24px 0; }
-      blockquote:first-child { padding-top: 0; }
-      blockquote:last-child { padding-bottom: 0; }
-      blockquote + blockquote { border-left: none; border-top: 1px solid var(--line); }
+      .quotes { margin-top: 26px; }
+      .review { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+      .review + .review { padding-top: 24px; margin-top: 24px; }
       .footer-layout, .contact-layout { grid-template-columns: 1fr; gap: 22px; }
       .footer-layout .caution { margin: 0; }
       .contact-phone { font-size: clamp(1.75rem, 8.5vw, 2.4rem); }
@@ -1312,7 +1337,7 @@
           <use href="#hero-branch"/>
         </svg>
         <span class="monogram" aria-hidden="true"></span>
-        <figcaption><span>Главное фото</span><span>600 × 720 px</span></figcaption>
+        <noscript><img src="images/hero.jpg" width="600" height="720" alt="Мастера укладывают волосы клиенткам в светлом зале салона «Лаки Life»"></noscript>
       </figure>
     </section>
 
@@ -1422,19 +1447,19 @@
     <section class="wrap section gallery" aria-labelledby="gallery-title">
       <h2 id="gallery-title">Салон и работы</h2>
       <div class="gallery-pair">
-        <figure class="plate landscape" data-photo="interior">
+        <figure class="plate landscape" data-photo="work1">
           <svg class="botanical" viewBox="0 0 800 600" width="800" height="600" fill="none" aria-hidden="true">
             <use href="#interior-branch" transform="translate(82 18) scale(.87 .91)"/>
           </svg>
           <span class="monogram" aria-hidden="true"></span>
-          <figcaption><span>Интерьер салона</span><span>800 × 600 px</span></figcaption>
+          <noscript><img src="images/work-1.jpg" width="800" height="600" alt="Французский маникюр с нежно-розовым покрытием и белыми кончиками"></noscript>
         </figure>
-        <figure class="plate landscape" data-photo="work">
+        <figure class="plate landscape" data-photo="work2">
           <svg class="botanical" viewBox="0 0 800 600" width="800" height="600" fill="none" aria-hidden="true">
             <use href="#work-branch" transform="translate(76 21) scale(.87 .887)"/>
           </svg>
           <span class="monogram" aria-hidden="true"></span>
-          <figcaption><span>Работы</span><span>800 × 600 px</span></figcaption>
+          <noscript><img src="images/work-2.jpg" width="800" height="600" alt="Объёмная укладка с плетением на медно-рыжих волосах"></noscript>
         </figure>
       </div>
     </section>
@@ -1448,9 +1473,39 @@
         </a>
       </div>
       <div class="quotes">
-        <blockquote>[Вставить реальный отзыв с Яндекс Карт]</blockquote>
-        <blockquote>[Вставить реальный отзыв с Яндекс Карт]</blockquote>
-        <blockquote>[Вставить реальный отзыв с Яндекс Карт]</blockquote>
+        <figure class="review">
+          <figcaption>
+            <span class="review-meta"><strong>Malka</strong> <time datetime="10-19">19 октября</time></span>
+            <svg class="review-stars" role="img" aria-label="5 из 5 звёзд" width="103" height="19" viewBox="0 0 130 24">
+              <use href="#i-star" width="24" height="24"/><use href="#i-star" x="26.5" width="24" height="24"/>
+              <use href="#i-star" x="53" width="24" height="24"/><use href="#i-star" x="79.5" width="24" height="24"/>
+              <use href="#i-star" x="106" width="24" height="24"/>
+            </svg>
+          </figcaption>
+          <blockquote>Делала вчера маникюр у мастера Ануш, отличный мастер! Маникюр получился именно такой, как я хотела, всё быстро и аккуратно. Также делала брови у мастера-бровиста — это 100 из 100! До этого сколько бы ни делала в других салонах, не нравилось, здесь же мастер услышала все мои пожелания и в точности сделала всё, как я хотела. Отличный салон, прекрасная атмосфера и профессиональные мастера!</blockquote>
+        </figure>
+        <figure class="review">
+          <figcaption>
+            <span class="review-meta"><strong>Татьяна О.</strong> <time datetime="11-09">9 ноября</time></span>
+            <svg class="review-stars" role="img" aria-label="5 из 5 звёзд" width="103" height="19" viewBox="0 0 130 24">
+              <use href="#i-star" width="24" height="24"/><use href="#i-star" x="26.5" width="24" height="24"/>
+              <use href="#i-star" x="53" width="24" height="24"/><use href="#i-star" x="79.5" width="24" height="24"/>
+              <use href="#i-star" x="106" width="24" height="24"/>
+            </svg>
+          </figcaption>
+          <blockquote>В данном салоне записалась на стрижку с окрашиванием. Мастер Наталья — очень довольна результатом, мастер высококлассный. Стрижка и окраска прекрасная, обслуживание в салоне тоже замечательное. Отношение к клиенту внимательное, все очень доброжелательные, цены приемлемые. В этом салоне я для себя нашла мастеров для стрижки и маникюра. Спасибо им за работу!</blockquote>
+        </figure>
+        <figure class="review">
+          <figcaption>
+            <span class="review-meta"><strong>Zinaida Kondakova</strong> <time datetime="2025-07-20">20 июля 2025</time></span>
+            <svg class="review-stars" role="img" aria-label="5 из 5 звёзд" width="103" height="19" viewBox="0 0 130 24">
+              <use href="#i-star" width="24" height="24"/><use href="#i-star" x="26.5" width="24" height="24"/>
+              <use href="#i-star" x="53" width="24" height="24"/><use href="#i-star" x="79.5" width="24" height="24"/>
+              <use href="#i-star" x="106" width="24" height="24"/>
+            </svg>
+          </figcaption>
+          <blockquote>Посещала салон Лаки Life. Атмосфера приятная, персонал очень любезный и дружелюбный, предлагают кофе и чай. Мне была оказана услуга снятие, маникюр, покрытие и педикюр мастером Ануш. Мастер — профессионал своего дела, маникюр и педикюр были выполнены чисто и аккуратно, покрытие нанесено ровно. Проходила с покрытием больше месяца, ни одной отслойки. Мастера и салон рекомендую!</blockquote>
+        </figure>
       </div>
     </section>
 
@@ -1535,7 +1590,11 @@
       phone: "+79882433939",
       maps: "https://yandex.ru/maps/?text=%D0%9B%D0%B0%D0%BA%D0%B8%20Life%20%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%BE%D0%B4%D0%B0%D1%80",
       monogram: "AL • ЛАКИ LIFE",
-      photos: { hero: "", interior: "", work: "" }
+      photos: {
+        hero: "images/hero.jpg",
+        work1: "images/work-1.jpg",
+        work2: "images/work-2.jpg"
+      }
     };
     
     const PRICE = [
@@ -1614,32 +1673,37 @@
       all("[data-sms]").forEach(link => { link.href = sms(); });
       all("[data-whatsapp]").forEach(link => { link.href = whatsapp(greeting); });
     
-      // При ошибке загрузки остаётся исходная иллюстрация.
+      // Относительные пути работают и с диска, и в подпапке GitHub Pages.
       const captions = {
-        hero: "Салон красоты и косметологии «" + CONFIG.name + "» в Краснодаре",
-        interior: "Интерьер салона «" + CONFIG.name + "»",
-        work: "Пример работы в салоне «" + CONFIG.name + "»"
+        hero: "Мастера укладывают волосы клиенткам в светлом зале салона «" + CONFIG.name + "»",
+        work1: "Французский маникюр с нежно-розовым покрытием и белыми кончиками",
+        work2: "Объёмная укладка с плетением на медно-рыжих волосах"
       };
       all("[data-photo]").forEach(plate => {
         const key = plate.dataset.photo;
         const source = CONFIG.photos[key].trim();
-        const [letters, ...words] = CONFIG.monogram.split("•");
-        const logo = plate.querySelector(".monogram");
-        logo.append(el("span", "initials", letters.trim()));
-        if (words.length) logo.append(" ", el("span", "signature", "• " + words.join("•").trim()));
-        if (!source) return;
+        function fallback() {
+          const [letters, ...words] = CONFIG.monogram.split("•");
+          const logo = plate.querySelector(".monogram");
+          logo.append(el("span", "initials", letters.trim()));
+          if (words.length) logo.append(" ", el("span", "signature", "• " + words.join("•").trim()));
+          plate.classList.add("photo-fallback");
+        }
+        if (!source) return fallback();
         const photo = new Image();
         photo.width = key === "hero" ? 600 : 800;
         photo.height = key === "hero" ? 720 : 600;
         photo.alt = captions[key];
         photo.decoding = "async";
+        photo.fetchPriority = key === "hero" ? "high" : "low";
         photo.addEventListener("load", () => {
           plate.replaceChildren(photo);
           plate.classList.add("photo-loaded");
         }, { once: true });
+        photo.addEventListener("error", fallback, { once: true });
         photo.src = source;
       });
-    
+
       // Навигация в компактной шапке.
       const toggle = document.querySelector(".nav-toggle");
       const nav = $("navigation");
